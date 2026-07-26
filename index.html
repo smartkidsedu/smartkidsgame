@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dunia Ceria Kanak-Kanak</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Firebase App and Database (Compat version for script simplicity) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 60%, #90EE90 100%);
+            color: #333;
+        }
+
+        /* Responsive Container */
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 1024px;
+            max-height: 768px;
+            margin: 0 auto;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            background: linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 55%, #BBF7D0 55%, #86EFAC 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* BACKGROUND ANIMATED ELEMENTS */
+        .sun {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            width: 80px;
+            height: 80px;
+            background: #FDE047;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #FACC15;
+            animation: pulse 3s infinite ease-in-out, spin 20s linear infinite;
+            z-index: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        .rainbow {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 320px;
+            height: 160px;
+            border-top-left-radius: 170px;
+            border-top-right-radius: 170px;
+            border: 12px solid #FF8A8A;
+            border-bottom: 0;
+            box-shadow: 0 -12px 0 #FFD93D, 0 -24px 0 #6BCB77, 0 -36px 0 #4D96FF;
+            opacity: 0.6;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50px;
+            opacity: 0.85;
+            z-index: 2;
+            animation: moveCloud linear infinite;
+        }
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+        .cloud1 { width: 100px; height: 40px; top: 60px; animation-duration: 25s; }
+        .cloud1::before { width: 50px; height: 50px; top: -20px; left: 15px; }
+        .cloud1::after { width: 40px; height: 40px; top: -15px; left: 45px; }
+
+        .cloud2 { width: 140px; height: 50px; top: 120px; animation-duration: 35s; animation-delay: -10s; }
+        .cloud2::before { width: 60px; height: 60px; top: -25px; left: 20px; }
+        .cloud2::after { width: 50px; height: 50px; top: -20px; left: 65px; }
+
+        @keyframes moveCloud {
+            0% { left: -160px; }
+            100% { left: 105%; }
+        }
+
+        /* Floating Balloon & Butterfly */
+        .balloon {
+            position: absolute;
+            bottom: -80px;
+            font-size: 45px;
+            z-index: 3;
+            animation: floatUp 18s linear infinite;
+            cursor: pointer;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-800px) rotate(20deg); opacity: 0.8; }
+        }
+
+        .butterfly {
+            position: absolute;
+            font-size: 28px;
+            z-index: 4;
+            animation: flyAround 12s ease-in-out infinite alternate;
+        }
+        @keyframes flyAround {
+            0% { transform: translate(10vw, 40vh) scale(1); }
+            50% { transform: translate(60vw, 20vh) scale(1.2) rotate(15deg); }
+            100% { transform: translate(80vw, 50vh) scale(0.9) rotate(-15deg); }
+        }
+
+        /* HEADER & NAVBAR */
+        header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(8px);
+            border-bottom: 4px solid #FDE047;
+        }
+
+        .nav-btn {
+            background: #FF7676;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 8px 18px;
+            font-size: 18px;
+            font-family: 'Fredoka One', cursive;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #D93838;
+            transition: all 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #D93838;
+        }
+        .nav-btn.btn-home { background: #4D96FF; box-shadow: 0 4px 0 #2563EB; }
+        .nav-btn.btn-sound { background: #6BCB77; box-shadow: 0 4px 0 #16A34A; }
+
+        .star-score {
+            background: #FEF08A;
+            border: 3px solid #FACC15;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 22px;
+            color: #CA8A04;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* MAIN CONTENT AREA */
+        #main-stage {
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            text-align: center;
+        }
+
+        /* HOME SCREEN */
+        .home-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            max-width: 800px;
+        }
+        .game-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 38px;
+            color: #FF5757;
+            text-shadow: 3px 3px 0 #FFF, 6px 6px 0 rgba(0,0,0,0.1);
+            letter-spacing: 1px;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+            padding: 10px;
+        }
+        @media (max-width: 650px) {
+            .menu-grid { grid-template-columns: repeat(2, 1fr); }
+            .game-title { font-size: 28px; }
+        }
+
+        .menu-card {
+            background: white;
+            border-radius: 20px;
+            padding: 12px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #CBD5E1;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            border: 3px solid #F1F5F9;
+        }
+        .menu-card:hover { transform: translateY(-4px); }
+        .menu-card:active { transform: translateY(2px); box-shadow: none; }
+        .menu-card .icon { font-size: 40px; }
+        .menu-card span {
+            font-family: 'Fredoka One', cursive;
+            font-size: 15px;
+            color: #475569;
+        }
+
+        /* GAME PLAY VIEWS */
+        .game-panel {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .instruction-box {
+            background: white;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 22px;
+            color: #334155;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speaker-btn {
+            background: #3B82F6;
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .play-area {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            position: relative;
+        }
+
+        /* GAME 1: COLORS */
+        .color-target {
+            width: 130px;
+            height: 130px;
+            border-radius: 20px;
+            border: 4px dashed #94A3B8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            background: rgba(255,255,255,0.5);
+        }
+        .color-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .draggable-color {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            cursor: grab;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.15);
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+        }
+        .draggable-color:active { cursor: grabbing; transform: scale(1.1); }
+
+        /* GAME 2: SHAPES */
+        .shape-item {
+            width: 90px;
+            height: 90px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .shape-item:hover { transform: scale(1.1); }
+        .shape-circle { background: #FF6B6B; border-radius: 50%; }
+        .shape-square { background: #4ECDC4; border-radius: 12px; }
+        .shape-triangle {
+            width: 0; height: 0;
+            border-left: 50px solid transparent;
+            border-right: 50px solid transparent;
+            border-bottom: 90px solid #FFE66D;
+            background: transparent !important;
+        }
+        .shape-star {
+            font-size: 80px; color: #FF9F43;
+        }
+
+        /* GAME 3: NUMBERS */
+        .count-items {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            max-width: 350px;
+            justify-content: center;
+            background: rgba(255,255,255,0.7);
+            padding: 20px;
+            border-radius: 20px;
+        }
+        .number-btn {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: #A78BFA;
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 28px;
+            border: none;
+            box-shadow: 0 5px 0 #7C3AED;
+            cursor: pointer;
+        }
+
+        /* GAME 4: ANIMALS */
+        .animal-card {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            font-size: 60px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #CBD5E1;
+            transition: transform 0.2s;
+        }
+        .animal-card:hover { transform: scale(1.1) rotate(5deg); }
+
+        /* GAME 5: ABC */
+        .abc-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            max-width: 500px;
+            justify-content: center;
+        }
+        .letter-btn {
+            width: 55px;
+            height: 55px;
+            background: #F472B6;
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 24px;
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 0 #DB2777;
+            cursor: pointer;
+        }
+
+        /* GAME 6: PUZZLE */
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 100px);
+            gap: 5px;
+            background: white;
+            padding: 10px;
+            border-radius: 15px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        }
+        .puzzle-piece {
+            width: 100px;
+            height: 100px;
+            background-size: 200px 200px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+
+        /* GAME 7: CATCH FRUIT */
+        #catch-canvas {
+            background: rgba(255,255,255,0.3);
+            border-radius: 15px;
+            border: 3px solid white;
+        }
+
+        /* GAME 8: QUIZ */
+        .quiz-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
+        }
+        .quiz-btn {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 20px;
+            border: 3px solid #E2E8F0;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #CBD5E1;
+        }
+
+        /* FOOTER & CHARACTERS */
+        footer {
+            position: relative;
+            z-index: 10;
+            height: 100px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 0 20px 10px 20px;
+            pointer-events: none;
+        }
+
+        .char {
+            font-size: 55px;
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.3s;
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.15));
+        }
+        .char:hover { transform: scale(1.2) translateY(-10px); }
+        .char-rabbit { animation: idleJump 3s infinite; }
+        .char-cat { animation: idleWag 2.5s infinite ease-in-out; }
+        .char-panda { animation: idleBob 4s infinite ease-in-out; }
+
+        @keyframes idleJump {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        @keyframes idleWag {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(10deg); }
+        }
+        @keyframes idleBob {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* MODAL POPUP */
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-card {
+            background: white;
+            border-radius: 30px;
+            padding: 30px;
+            text-align: center;
+            max-width: 320px;
+            width: 90%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: scale(0.8);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 6px solid #FDE047;
+        }
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+        .modal-card h2 {
+            font-family: 'Fredoka One', cursive;
+            font-size: 32px;
+            color: #10B981;
+            margin-bottom: 10px;
+        }
+        .modal-card .stars {
+            font-size: 40px;
+            margin: 10px 0;
+        }
+        .btn-next {
+            background: #10B981;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #047857;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- BACKGROUND DECORATIONS -->
+        <div class="sun" onclick="speakText('Matahari tersenyum!')">☀️</div>
+        <div class="rainbow"></div>
+        <div class="cloud cloud1"></div>
+        <div class="cloud cloud2"></div>
+        <div class="balloon" style="left: 10%; animation-delay: 0s;">🎈</div>
+        <div class="balloon" style="left: 85%; animation-delay: -7s;">🎈</div>
+        <div class="butterfly">🦋</div>
+
+        <!-- HEADER -->
+        <header>
+            <button class="nav-btn btn-home" onclick="goHome()">🏠 Utama</button>
+            <div class="star-score">⭐ <span id="star-count">0</span></div>
+            <button class="nav-btn btn-sound" id="music-toggle" onclick="toggleMusic()">🎵 Muzik</button>
+        </header>
+
+        <!-- MAIN STAGE -->
+        <div id="main-stage">
+            <!-- Home Screen View -->
+            <div id="home-view" class="home-screen">
+                <h1 class="game-title">Dunia Ceria Kanak-Kanak</h1>
+                <div class="menu-grid">
+                    <div class="menu-card" onclick="startGame(1)">
+                        <div class="icon">🎨</div>
+                        <span>1. Warna</span>
+                    </div>
+                    <div class="menu-card" onclick="startGame(2)">
+                        <div class="icon">📐</div>
+                        <span>2. Bentuk</span>
+                    </div>
+                    <div class="menu-card" onclick="startGame(3)">
+                        <div class="icon">🔢</div>
+                        <span>3. Kira</span>
+                    </div>
+                    <div class="menu-card" onclick="startGame(4)">
+                        <div class="icon">🐱</div>
+                        <span>4. Haiwan</span>
+                    </div>
+                    <div class="menu-card" onclick="startGame(5)">
+                        <div class="icon">🔤</div>
+                        <span>5. Huruf ABC</span>
+                    </div>
+                    <div class="menu-card" onclick="startGame(6)">
+                        <div class="icon">🧩</div>
+                        <span>6. Puzzle</span>
+                    </div>
+                    <div class="menu-card" onclick="startGame(7)">
+                        <div class="icon">🍎</div>
+                        <span>7. Tangkap Buah</span>
+                    </div>
+                    <div class="menu-card" onclick="startGame(8)">
+                        <div class="icon">❓</div>
+                        <span>8. Kuiz Ceria</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Game Container View -->
+            <div id="game-view" class="game-panel" style="display: none;">
+                <div class="instruction-box">
+                    <span id="instruction-text">Arahan Permainan</span>
+                    <button class="speaker-btn" onclick="repeatInstruction()">🔊</button>
+                </div>
+
+                <div id="play-area" class="play-area">
+                    <!-- Game content rendered dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER CHARACTERS -->
+        <footer>
+            <div class="char char-rabbit" onclick="speakText('Helo! Saya Arnab!')">🐰</div>
+            <div class="char char-cat" onclick="speakText('Meow! Saya Kucing!')">🐱</div>
+            <div class="char char-panda" onclick="speakText('Hai! Saya Panda!')">🐼</div>
+        </footer>
+
+        <!-- CELEBRATION MODAL -->
+        <div id="success-modal" class="modal-overlay">
+            <div class="modal-card">
+                <h2>Tahniah! 🎉</h2>
+                <p style="font-size: 18px; font-weight: bold; color: #475569;">Kamu Sangat Pandai!</p>
+                <div class="stars">⭐⭐⭐</div>
+                <button class="btn-next" onclick="nextLevel()">Seterusnya ➡️</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // FIREBASE INITIALIZATION
+        const firebaseConfig = {
+            apiKey: "AIzaSyCq7TiPSO96J0dgieZhifvHWmZnHlsNzDQ",
+            authDomain: "smartkidsgame-7de0f.firebaseapp.com",
+            databaseURL: "https://smartkidsgame-7de0f-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "smartkidsgame-7de0f",
+            storageBucket: "smartkidsgame-7de0f.firebasestorage.app",
+            messagingSenderId: "609281436484",
+            appId: "1:609281436484:web:6c7a4edf9c4e47bfa58511"
+        };
+
+        let db = null;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.database();
+            console.log("Firebase Database Berjaya Disambungkan!");
+        } catch(e) {
+            console.log("Firebase init error / offline mode", e);
+        }
+
+        // GAME STATE
+        let totalStars = 0;
+        let currentGame = 0;
+        let currentInstruction = "";
+        let audioCtx = null;
+        let isMusicPlaying = false;
+        let bgOscillator = null;
+
+        // SPEECH SYNTHESIS SETUP
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ms-MY'; // Malay Language
+                utterance.rate = 0.9;
+                utterance.pitch = 1.2;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function setInstruction(text) {
+            currentInstruction = text;
+            document.getElementById('instruction-text').innerText = text;
+            speakText(text);
+        }
+
+        function repeatInstruction() {
+            speakText(currentInstruction);
+        }
+
+        // WEB AUDIO API FOR SOUND EFFECTS AND SOFT BGM
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playCorrectSound() {
+            initAudio();
+            if (!audioCtx) return;
+            
+            // Cheerful chime: C5 -> E5 -> G5
+            const notes = [523.25, 659.25, 783.99];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.1);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime + idx * 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.1 + 0.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + idx * 0.1);
+                osc.stop(audioCtx.currentTime + idx * 0.1 + 0.3);
+            });
+        }
+
+        function toggleMusic() {
+            initAudio();
+            if (!audioCtx) return;
+
+            if (isMusicPlaying) {
+                if (bgOscillator) bgOscillator.stop();
+                isMusicPlaying = false;
+                document.getElementById('music-toggle').innerText = "🔇 Muzik";
+            } else {
+                isMusicPlaying = true;
+                document.getElementById('music-toggle').innerText = "🎵 Muzik";
+                playBackgroundLullaby();
+            }
+        }
+
+        function playBackgroundLullaby() {
+            if (!isMusicPlaying) return;
+            // Soft background tone sequence
+            const melody = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
+            let noteIdx = 0;
+
+            function playNextNote() {
+                if (!isMusicPlaying) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(melody[noteIdx], audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.8);
+
+                noteIdx = (noteIdx + 1) % melody.length;
+                setTimeout(playNextNote, 1000);
+            }
+            playNextNote();
+        }
+
+        // NAVIGATION
+        function goHome() {
+            document.getElementById('home-view').style.display = 'flex';
+            document.getElementById('game-view').style.display = 'none';
+            currentGame = 0;
+            speakText("Mari bermain bersama!");
+        }
+
+        function startGame(gameId) {
+            initAudio();
+            currentGame = gameId;
+            document.getElementById('home-view').style.display = 'none';
+            document.getElementById('game-view').style.display = 'flex';
+            loadGameContent(gameId);
+        }
+
+        function addStars(amount) {
+            totalStars += amount;
+            document.getElementById('star-count').innerText = totalStars;
+            
+            // Save to Firebase Database
+            if (db) {
+                db.ref('user_scores/player_1').set({
+                    stars: totalStars,
+                    lastUpdated: new Date().toISOString()
+                });
+            }
+        }
+
+        function triggerSuccess() {
+            playCorrectSound();
+            addStars(3);
+            
+            // Confetti effect
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+            // Random positive vocal feedback
+            const praises = ["Hebat!", "Bagus!", "Pandai!"];
+            const randomPraise = praises[Math.floor(Math.random() * praises.length)];
+            speakText(randomPraise);
+
+            setTimeout(() => {
+                document.getElementById('success-modal').classList.add('active');
+            }, 500);
+        }
+
+        function nextLevel() {
+            document.getElementById('success-modal').classList.remove('active');
+            // Cycle through games or reload current
+            let nextGame = (currentGame % 8) + 1;
+            startGame(nextGame);
+        }
+
+        // GAME RENDERERS
+        function loadGameContent(id) {
+            const container = document.getElementById('play-area');
+            container.innerHTML = "";
+
+            switch(id) {
+                case 1: // MATCH COLOR
+                    setInstruction("Padankan warna merah!");
+                    container.innerHTML = `
+                        <div class="color-options">
+                            <div class="draggable-color" style="background:#EF4444;" onclick="checkColor('merah')">🔴</div>
+                            <div class="draggable-color" style="background:#3B82F6;" onclick="checkColor('biru')">🔵</div>
+                            <div class="draggable-color" style="background:#10B981;" onclick="checkColor('hijau')">🟢</div>
+                        </div>
+                    `;
+                    break;
+
+                case 2: // SHAPES
+                    setInstruction("Tekan bentuk Bintang ⭐!");
+                    container.innerHTML = `
+                        <div style="display:flex; gap:20px; align-items:center;">
+                            <div class="shape-item shape-circle" onclick="checkShape('bulatan')"></div>
+                            <div class="shape-item shape-square" onclick="checkShape('empat segi')"></div>
+                            <div class="shape-item shape-star" onclick="checkShape('bintang')">⭐</div>
+                        </div>
+                    `;
+                    break;
+
+                case 3: // COUNTING
+                    setInstruction("Berapa ekor ikan di dalam laut?");
+                    container.innerHTML = `
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:20px;">
+                            <div class="count-items">
+                                🐟 🐟 🐟
+                            </div>
+                            <div style="display:flex; gap:15px;">
+                                <button class="number-btn" onclick="checkCount(2)">2</button>
+                                <button class="number-btn" onclick="checkCount(3)">3</button>
+                                <button class="number-btn" onclick="checkCount(5)">5</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 4: // FIND ANIMALS
+                    setInstruction("Cari Kucing 🐱!");
+                    container.innerHTML = `
+                        <div style="display:flex; gap:20px;">
+                            <div class="animal-card" onclick="checkAnimal('anjing')">🐶</div>
+                            <div class="animal-card" onclick="checkAnimal('kucing')">🐱</div>
+                            <div class="animal-card" onclick="checkAnimal('monyet')">🐒</div>
+                        </div>
+                    `;
+                    break;
+
+                case 5: // ABC SEQUENCE
+                    setInstruction("Tekan huruf A!");
+                    container.innerHTML = `
+                        <div class="abc-container">
+                            <button class="letter-btn" onclick="checkLetter('A')">A</button>
+                            <button class="letter-btn" onclick="checkLetter('B')">B</button>
+                            <button class="letter-btn" onclick="checkLetter('C')">C</button>
+                        </div>
+                    `;
+                    break;
+
+                case 6: // PUZZLE
+                    setInstruction("Selesaikan puzzle!");
+                    container.innerHTML = `
+                        <div class="puzzle-grid">
+                            <div class="puzzle-piece" style="background-color:#F87171; display:flex; align-items:center; justify-content:center; font-size:40px;" onclick="checkPuzzle()">🧩</div>
+                            <div class="puzzle-piece" style="background-color:#FBBF24; display:flex; align-items:center; justify-content:center; font-size:40px;" onclick="checkPuzzle()">🧩</div>
+                        </div>
+                    `;
+                    break;
+
+                case 7: // CATCH FRUIT CANVAS
+                    setInstruction("Tangkap buah epal!");
+                    container.innerHTML = `<canvas id="catch-canvas" width="320" height="240"></canvas>`;
+                    initCatchGame();
+                    break;
+
+                case 8: // QUIZ
+                    setInstruction("Manakah buah Pisang?");
+                    container.innerHTML = `
+                        <div class="quiz-options">
+                            <button class="quiz-btn" onclick="checkQuiz(false)">🍎 Epal</button>
+                            <button class="quiz-btn" onclick="checkQuiz(true)">🍌 Pisang</button>
+                        </div>
+                    `;
+                    break;
+            }
+        }
+
+        // GAME LOGIC HANDLERS
+        function checkColor(color) {
+            speakText(color);
+            if (color === 'merah') triggerSuccess();
+            else speakText("Cuba lagi!");
+        }
+
+        function checkShape(shape) {
+            speakText(shape);
+            if (shape === 'bintang') triggerSuccess();
+            else speakText("Cuba lagi!");
+        }
+
+        function checkCount(num) {
+            speakText(num.toString());
+            if (num === 3) triggerSuccess();
+            else speakText("Cuba lagi!");
+        }
+
+        function checkAnimal(animal) {
+            speakText(animal);
+            if (animal === 'kucing') triggerSuccess();
+            else speakText("Cuba lagi!");
+        }
+
+        function checkLetter(letter) {
+            speakText("Huruf " + letter);
+            if (letter === 'A') triggerSuccess();
+            else speakText("Cuba lagi!");
+        }
+
+        function checkPuzzle() {
+            triggerSuccess();
+        }
+
+        function checkQuiz(isCorrect) {
+            if (isCorrect) triggerSuccess();
+            else speakText("Cuba lagi!");
+        }
+
+        // MINI GAME 7: CATCH FRUITS (Canvas 60 FPS)
+        let catchAnimId = null;
+        function initCatchGame() {
+            const canvas = document.getElementById('catch-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            let basketX = canvas.width / 2 - 25;
+            let fruitX = Math.random() * (canvas.width - 30);
+            let fruitY = 0;
+            let score = 0;
+
+            // Touch / Mouse control
+            function moveBasket(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                basketX = clientX - rect.left - 25;
+            }
+
+            canvas.addEventListener('mousemove', moveBasket);
+            canvas.addEventListener('touchmove', moveBasket);
+
+            function update() {
+                fruitY += 3;
+
+                // Collision Check
+                if (fruitY >= canvas.height - 30 && fruitX >= basketX - 20 && fruitX <= basketX + 50) {
+                    score++;
+                    if (score >= 2) {
+                        cancelAnimationFrame(catchAnimId);
+                        triggerSuccess();
+                        return;
+                    }
+                    fruitY = 0;
+                    fruitX = Math.random() * (canvas.width - 30);
+                }
+
+                if (fruitY > canvas.height) {
+                    fruitY = 0;
+                    fruitX = Math.random() * (canvas.width - 30);
+                }
+
+                // Render
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw Fruit
+                ctx.font = '28px sans-serif';
+                ctx.fillText('🍎', fruitX, fruitY);
+
+                // Draw Basket
+                ctx.font = '35px sans-serif';
+                ctx.fillText('🧺', basketX, canvas.height - 10);
+
+                catchAnimId = requestAnimationFrame(update);
+            }
+
+            update();
+        }
+
+        // Welcome voice message on start
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                speakText("Selamat datang ke Dunia Ceria Kanak-Kanak!");
+            }, 800);
+        });
+    </script>
+</body>
+</html>
